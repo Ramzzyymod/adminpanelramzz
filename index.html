@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gamer Admin Panel Firebase</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Orbitron',sans-serif;}
+body{background:#0b0c10;color:#c5c6c7;padding:20px;}
+.container{max-width:900px;margin:50px auto;}
+h2{text-align:center;margin-bottom:30px;color:#00fff7;text-shadow:0 0 10px #00fff7;}
+
+.card{background:linear-gradient(145deg,#1f2833,#0b0c10);padding:25px;border-radius:15px;box-shadow:0 0 20px #00fff7 inset;margin-bottom:30px;}
+.form-group{display:flex;flex-direction:column;margin-bottom:20px;}
+.form-group label{margin-bottom:8px;color:#66fcf1;font-weight:600;}
+.form-group input, .form-group input[type="date"]{padding:12px 15px;border-radius:10px;border:none;background:#1f2833;color:#c5c6c7;font-size:16px;outline:none;box-shadow:0 0 5px #00fff7 inset;transition:0.2s;}
+.form-group input:focus{box-shadow:0 0 10px #00fff7;}
+button{width:100%;padding:12px;border:none;border-radius:10px;background:#45a29e;color:#0b0c10;font-weight:700;cursor:pointer;font-size:16px;box-shadow:0 0 15px #00fff7;transition:0.3s;}
+button:hover{background:#66fcf1;color:#0b0c10;box-shadow:0 0 25px #00fff7,0 0 35px #00fff7 inset;}
+
+.account-list{background:#1f2833;padding:20px;border-radius:15px;box-shadow:0 0 15px #00fff7 inset;}
+.account-list h3{color:#00fff7;margin-bottom:15px;text-shadow:0 0 5px #00fff7;}
+table{width:100%;border-collapse:collapse;color:#c5c6c7;}
+table th, table td{padding:12px 15px;text-align:left;}
+table th{background:#45a29e;color:#0b0c10;border-radius:6px;text-transform:uppercase;}
+table tr:nth-child(even){background:#0b0c10;}
+table tr:hover{background:#1f2833;}
+.action-btn{padding:6px 10px;border:none;border-radius:6px;cursor:pointer;font-weight:600;color:#0b0c10;background:#ff3c38;box-shadow:0 0 8px #ff3c38;transition:0.2s;}
+.action-btn:hover{background:#ff6b61;box-shadow:0 0 15px #ff6b61;}
+.expired{color:#ff3c38;font-weight:700;}
+</style>
+</head>
+<body>
+
+<div class="container">
+<h2>Gamer Admin Panel Firebase</h2>
+
+<div class="card">
+  <div class="form-group">
+    <label>Username</label>
+    <input type="text" id="username" placeholder="Masukkan username">
+  </div>
+  <div class="form-group">
+    <label>Password</label>
+    <input type="text" id="password" placeholder="Masukkan password">
+  </div>
+  <div class="form-group">
+    <label>Expired Date</label>
+    <input type="date" id="expiry">
+  </div>
+  <button onclick="addAdmin()">Buat Akun</button>
+</div>
+
+<div class="account-list">
+<h3>Daftar Admin</h3>
+<table>
+  <thead>
+    <tr>
+      <th>Username</th>
+      <th>Password</th>
+      <th>Expired</th>
+      <th>Aksi</th>
+    </tr>
+  </thead>
+  <tbody id="adminList"></tbody>
+</table>
+</div>
+</div>
+
+<!-- Firebase SDK -->
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+
+<script>
+  // ====== CONFIG FIREBASE ======
+  const firebaseConfig = {
+    apiKey: "AIzaSyBWkJ0aNuAI2WIV_FOrocahHp2BVaVg",
+    authDomain: "ramzzgwanteng-7024d.firebaseapp.com",
+    databaseURL: "https://ramzzgwanteng-7024d-default-rtdb.firebaseio.com",
+    projectId: "ramzzgwanteng-7024d",
+    storageBucket: "ramzzgwanteng-7024d.firebasestorage.app",
+    messagingSenderId: "412434928571",
+    appId: "1:412434928571:android:7d2833d360fa360e38ea9e"
+  };
+
+  firebase.initializeApp(firebaseConfig);
+  const db = firebase.database();
+
+  // Render list realtime
+  db.ref('admins').on('value', snapshot=>{
+    const list = document.getElementById('adminList');
+    list.innerHTML = '';
+    snapshot.forEach(child=>{
+      const admin = child.val();
+      const key = child.key;
+      let expiredClass = '';
+      if(admin.expiry){
+        const today = new Date().toISOString().split('T')[0];
+        if(admin.expiry < today) expiredClass = 'expired';
+      }
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td>${admin.username}</td>
+        <td>${admin.password}</td>
+        <td class="${expiredClass}">${admin.expiry || '-'}</td>
+        <td><button class="action-btn" onclick="deleteAdmin('${key}')">Hapus</button></td>
+      `;
+      list.appendChild(tr);
+    });
+  });
+
+  // Tambah admin
+  function addAdmin(){
+    const username = document.getElementById('username').value.trim();
+    const password = document.getElementById('password').value.trim();
+    const expiry = document.getElementById('expiry').value;
+    if(!username || !password){alert('Isi username & password!'); return;}
+    db.ref('admins').push({username,password,expiry});
+    document.getElementById('username').value='';
+    document.getElementById('password').value='';
+    document.getElementById('expiry').value='';
+    alert('Akun admin berhasil dibuat!');
+  }
+
+  // Hapus admin
+  function deleteAdmin(key){
+    if(confirm('Yakin ingin menghapus akun ini?')){
+      db.ref('admins/'+key).remove();
+    }
+  }
+</script>
+
+</body>
+</html>
